@@ -51,9 +51,12 @@ func Parse(r io.Reader) (*Document, error) {
 
 	doc := new(Document)
 	var e *Node
+	// Keep the direct character data of each open element separate.
+	var text []*bytes.Buffer
 	for t != nil {
 		switch token := t.(type) {
 		case xml.StartElement:
+			text = append(text, new(bytes.Buffer))
 			// a new node
 			el := new(Node)
 			el.Document = doc
@@ -92,11 +95,14 @@ func Parse(r io.Reader) (*Document, error) {
 				doc.Root = e
 			}
 		case xml.EndElement:
+			last := len(text) - 1
+			e.Text = strings.TrimSpace(text[last].String())
+			text = text[:last]
 			e = e.Parent
 		case xml.CharData:
 			// text node
 			if e != nil {
-				e.Text = string(bytes.TrimSpace(token))
+				text[len(text)-1].Write(token)
 			}
 		case xml.ProcInst:
 			doc.ProcInst = stringifyProcInst(&token)
