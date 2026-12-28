@@ -5,6 +5,18 @@ import (
 	"testing"
 )
 
+func TestParseCDATA(t *testing.T) {
+	root := Must(ParseXML("<r>\n  <![CDATA[Hello World!]]>\n</r>")).Root
+	if root.Text != "Hello World!" {
+		t.Errorf("unexpected CDATA text: %q", root.Text)
+	}
+
+	root = Must(ParseXML("<r>one <![CDATA[two]]> <child>three</child>four</r>")).Root
+	if root.Text != "one two four" || root.Children[0].Text != "three" {
+		t.Errorf("unexpected parent and child text: %q, %q", root.Text, root.Children[0].Text)
+	}
+}
+
 func TestParseNamespaces(t *testing.T) {
 	testCases := []struct {
 		inputXML     string
